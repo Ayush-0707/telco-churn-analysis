@@ -1,58 +1,62 @@
 # Telco Customer Churn Analysis
 
-Analysis of telecom customer churn (7,043 rows, 21 columns) using Python, SQL, and Power BI to see which customer segments leave most often and how retention outreach can be prioritised.
+End-to-end analysis of **7,043** telecom customer records using Python, SQL, Excel, and Tableau Public to identify high-churn segments and prioritise retention outreach.
 
 ## Business Problem
-Keeping existing customers is usually more cost-effective than acquiring new ones. This project focuses on three practical questions:
-1. What is the overall churn rate?
-2. Which customer segments have higher churn?
-3. Who is in the top 100 highest-risk group, and when does a retention offer make financial sense?
+1. What is the overall customer churn rate?
+2. Which customer segments leave most often?
+3. Which 100 high-risk customers should the retention team contact first?
 
-## Data & Cleaning
-- **Dataset:** Telco Customer Churn dataset (7,043 rows, 21 columns). Raw data (`data/`) is excluded from GitHub via `.gitignore`.
-- **Cleaning choices:**
-  - Converted `TotalCharges` to numeric and filled blank values (`11` rows, corresponding to `0` tenure) with `0` instead of dropping rows.
-  - Mapped `Churn` (`Yes` -> `1`, `No` -> `0`) so churn rates can be computed as averages and used in classification models.
-  - Dropped `customerID` before model training because an identifier carries no predictive signal.
+## Dashboard Preview
+![Telco Customer Churn Dashboard](dashboard/churn_dashboard.png)
 
-## Key Findings (Python & SQL Cross-Check)
-- **Monthly charges:** Churned customers had a higher average monthly charge (**$74.44**) than retained customers (**$61.27**).
-- **Payment method:** Electronic check users churned at **45.3%**, compared to **15.2%** for automatic credit card and **16.7%** for automatic bank transfer.
-- **Internet service:** Fiber optic users churned at **41.9%**, compared to **19.0%** for DSL and **7.4%** for customers without internet service.
-- **Contract type:** Month-to-month customers churned at **42.7%**, compared to **11.3%** for one-year and **2.8%** for two-year contracts.
-- **SQL & Python check:** Cross-checked core metrics in SQLite (`make_db.py` and `queries.sql`) against Python results so the numbers stay consistent across tools.
+- **Live Interactive Dashboard:** [View on Tableau Public](https://public.tableau.com/views/Telco_churndashboard/ChurnDashboard?:language=en-US&publish=yes)
 
-## Baseline Model Results
-Evaluated a class-balanced **Logistic Regression** model on the held-out test set and compared it against a **Random Forest** baseline:
-- **Logistic Regression ROC-AUC:** `0.842`
-- **Churner recall:** `0.78` (caught 293 out of 374 churned customers in the test set)
-- **Churner precision:** `0.50`
-- **Random Forest ROC-AUC:** `0.824` (Logistic Regression had a slightly higher ROC-AUC and is easier to interpret via feature weights)
+---
 
-## Business Recommendation & ROI Logic
-Send a targeted retention offer to the top 100 high-risk customers exported in `outputs/high_risk_customers.csv`. If the retention offer costs **X** *(assumption)* and a customer's monthly value is **Y** *(assumption)*, the offer is profitable when retention keeps the customer active long enough that the net retained revenue exceeds the offer cost (for example, at an illustrative **$15/month** offer cost *(assumption)* and **~$74/month** churned average bill *(assumption)*, keeping a customer for at least **2 additional months** *(assumption)* retains more net revenue than the offer costs).
+## Key Findings (Verified Across Python, SQL & Excel)
+- **Overall Churn Rate:** **26.5%** (1,869 of 7,043 customers), confirmed identically in Python, SQLite (`queries.sql`), Excel pivot (`outputs/churn_pivot.xlsx`), and Tableau.
 
-## Project Files
-| File / Folder | Purpose |
-|---|---|
-| `churn_analysis.ipynb` | Data cleaning, EDA, charts, Logistic Regression vs Random Forest, and top 100 high-risk export |
-| `make_db.py` & `queries.sql` | Builds `data/telco.db` and runs SQL cross-check queries |
-| `outputs/high_risk_customers.csv` | Top 100 high-risk test customers ranked by predicted churn probability |
-| `outputs/` | Saved charts and analysis outputs |
-| `requirements.txt` | Python libraries required to run the project |
+| Segment | Highest-Risk Group | Lowest-Risk Group | Takeaway |
+|---|---|---|---|
+| **Contract Type** | Month-to-month (**42.7%**) | Two-year (**2.8%**) | Short-term contracts churn 15x more often than two-year plans |
+| **Tenure** | 0–12 months (**47.4%**) | 49–72 months (**9.5%**) | Nearly half of new customers leave within their first year |
+| **Internet Service** | Fiber optic (**41.9%**) | No internet (**7.4%**) | Fiber optic users show the highest churn among service tiers |
+| **Payment Method** | Electronic check (**45.3%**) | Credit card auto (**15.2%**) | Manual electronic-check payers churn 3x more than auto-pay users |
+| **Monthly Charges** | Churned avg: **$74.44** | Retained avg: **$61.27** | Higher monthly bills correlate with higher customer exit |
+
+---
+
+## Predictive Model Summary
+Trained a class-balanced **Logistic Regression** model on an 80/20 stratified train-test split and benchmarked it against a **Random Forest** baseline:
+
+| Model | ROC-AUC | Churner Recall | Churner Precision | Why Chosen |
+|---|---|---|---|---|
+| **Logistic Regression** | **0.842** | **0.78** (293 / 374 caught) | **0.50** | Higher ROC-AUC and clear feature weights |
+| **Random Forest** | 0.824 | — | — | Benchmark comparison |
+
+- **Data Cleaning:** Converted `TotalCharges` to numeric and filled 11 blank rows (`0` tenure) with `0` instead of dropping data; removed `customerID` to prevent ID leakage.
+
+---
+
+## Recommended Retention Action
+- **Target List:** Exported the top 100 highest-risk test customers in `outputs/high_risk_customers.csv` (churn probabilities up to **93.8%**, mostly month-to-month accounts paying **$83–$106/month**).
+- **ROI Check:** Using an illustrative **$15/month** discount *(assumption)* against the **$74.44/month** churned average bill, the offer breaks even and turns profitable once a retained customer stays for at least **2 additional months** *(assumption)*.
+
+---
+
+## Project Structure
+- `churn_analysis.ipynb` — Data cleaning, EDA charts, Logistic Regression vs Random Forest, and top 100 high-risk export
+- `make_db.py` & `queries.sql` — SQLite database builder (`data/telco.db`) and SQL cross-check queries
+- `dashboard/churn_dashboard.png` — Exported Tableau Public dashboard visual
+- `outputs/` — Saved charts, `telco_clean.csv`, `high_risk_customers.csv`, and `churn_pivot.xlsx`
+- `requirements.txt` — Python dependencies
 
 ## How to Run
 1. Install dependencies: `pip install -r requirements.txt`
-2. Place `WA_Fn-UseC_-Telco-Customer-Churn.csv` inside `data/`
-3. Run `churn_analysis.ipynb` in VS Code or Jupyter, then run `python make_db.py`
-
-## Current Status & Next Steps
-- [x] Data cleaning, EDA, and cross-checks
-- [x] Baseline Logistic Regression vs Random Forest comparison
-- [x] Feature importance and top 100 high-risk customer export (`outputs/high_risk_customers.csv`)
-- [ ] Save all verified SQL queries in `queries.sql` and push updates to GitHub
-- [ ] Export `outputs/telco_clean.csv` and build the Power BI dashboard
+2. Download `WA_Fn-UseC_-Telco-Customer-Churn.csv` from Kaggle into `data/`
+3. Run `churn_analysis.ipynb` top-to-bottom, then run `python make_db.py`
 
 ## Limitations
-- Based on a static historical snapshot; measuring real retention lift requires controlled testing or campaign tracking.
-- Observed differences across segments show association in the data, not proven causation.
+- Static historical snapshot; measuring actual retention lift requires an A/B campaign test.
+- Segment differences show correlation in historical data rather than proven causation.
